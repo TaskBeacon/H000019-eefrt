@@ -46,6 +46,20 @@ task:
   seed_mode: same_across_sub
   overall_seed: 2025
   delta: 1
+  demo_settings:
+    total_trials: 3
+    trial_per_block: 3
+    overall_seed: 19019
+    easy_required_presses: 3
+    hard_required_presses: 5
+    easy_time_limit_s: 2
+    hard_time_limit_s: 3
+    cue_duration: 0.25
+    anticipation_duration: 2
+    ready_duration: 0.5
+    feedback_duration: 0.45
+    reward_feedback_duration: 0.55
+    iti_duration: 0.25
   input_mode: keyboard
   hide_cursor: true
   force_quit_enabled: true
@@ -73,16 +87,28 @@ stimuli:
     text: |
       努力奖赏任务（EEfRT）
 
-      每个试次你会先看到中奖概率，再在两种方案中做选择：
+      每轮同时显示中奖概率与两种方案。超时由系统分配方案。
       左侧为低努力（7秒内按空格30次，中奖奖励¥1.00）；
       右侧为高努力（21秒内按空格100次，中奖奖励更高）。
 
       选择阶段按 F 选左侧，按 J 选右侧。
-      进入执行阶段后，请尽快连续按空格键完成目标次数。
+      执行阶段请连续按空格键，达标后停止按键，等待结果。
 
       按空格键开始。
     color: white
     height: 28
+    wrapWidth: 980
+
+  demo_instruction:
+    type: text
+    font: SimHei
+    text: |
+      努力奖赏任务演示 · 3 轮
+      按 F 选低努力（2 秒内按 3 次空格），按 J 选高努力（3 秒内按 5 次空格）。
+      选择超时由系统分配。达标后请停止按键，等待结果。
+      按空格键开始演示。
+    color: white
+    height: 26
     wrapWidth: 980
 
   choice_header:
@@ -90,7 +116,7 @@ stimuli:
     font: SimHei
     text: |
       本试次中奖概率：{probability_pct}%
-      请在 5 秒内做出选择
+      请在 {choice_seconds} 秒内做出选择
     color: white
     height: 30
     pos: [0, 250]
@@ -100,7 +126,7 @@ stimuli:
     type: text
     font: SimHei
     text: |
-      低努力
+      F · 低努力
       目标：{easy_deadline_s} 秒内按空格 {easy_presses} 次
       奖励：¥{easy_reward}
     color: cyan
@@ -112,7 +138,7 @@ stimuli:
     type: text
     font: SimHei
     text: |
-      高努力
+      J · 高努力
       目标：{hard_deadline_s} 秒内按空格 {hard_presses} 次
       奖励：¥{hard_reward}
     color: orange
@@ -124,7 +150,7 @@ stimuli:
     type: text
     font: SimHei
     text: |
-      你选择了：{choice_label}
+      本轮方案：{choice_label}
       请在 {time_limit_s} 秒内按 {effort_key} 键 {required_presses} 次
 
       准备开始
@@ -196,8 +222,8 @@ stimuli:
     font: SimHei
     text: |
       区块 {block_num}/{total_blocks} 结束
-      高努力选择率：{hard_rate:.1%}
-      努力完成率：{completion_rate:.1%}
+      自主选择中高努力比例：{hard_rate}
+      努力完成率：{completion_rate}
       本区块累计奖励：¥{total_reward}
 
       按空格键继续
@@ -211,7 +237,7 @@ stimuli:
     text: |
       任务结束
       总奖励：¥{total_reward}
-      高努力选择率：{hard_rate}
+      自主选择中高努力比例：{hard_rate}
       努力完成率：{completion_rate}
 
       按空格键退出

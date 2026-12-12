@@ -25,13 +25,17 @@ function resolveChoiceOption(choiceKey: string, hardKey: string): "easy" | "hard
 }
 
 function choiceLabel(choice: "easy" | "hard", settings: TaskSettings): string {
-  const easyLabel = String(settings.easy_choice_label ?? "低努力");
-  const hardLabel = String(settings.hard_choice_label ?? "高努力");
+  const easyLabel = String(settings.easy_choice_label ?? "ä½ŽåŠªåŠ›");
+  const hardLabel = String(settings.hard_choice_label ?? "é«˜åŠªåŠ›");
   return choice === "hard" ? hardLabel : easyLabel;
 }
 
 function countEffortPresses(snapshot: TrialSnapshot): number {
-  return Math.max(0, Number(snapshot.units.effort_execution?.response_count ?? 0));
+  const unit = snapshot.units.effort_execution;
+  const times = unit?.response_times as number[] | undefined;
+  const deadline = Number(snapshot.units.offer_choice?.effort_deadline_s);
+  const count = times?.filter(t => t >= 0 && t <= deadline).length ?? 0;
+  return Math.min(count, Number(snapshot.units.offer_choice?.required_presses));
 }
 
 function effortCompleted(snapshot: TrialSnapshot, easyPresses: number): boolean {
@@ -100,7 +104,7 @@ export function run_trial(
     .unit("offer_choice")
     .addStim(
       stimBank.get_and_format("choice_header", {
-        probability_pct: Math.round(offer.offer_probability * 100)
+        probability_pct: Math.round(offer.offer_probability * 100), choice_seconds: String(choiceDuration)
       })
     )
     .addStim(
@@ -214,7 +218,7 @@ export function run_trial(
   set_trial_context(effortExecution, {
     trial_id: trial.trial_id,
     phase: "effort_execution_window",
-    deadline_s: hardDeadline,
+    deadline_s: null,
     valid_keys: [effortKey],
     block_id,
     condition_id: offer.condition_id,
@@ -349,6 +353,15 @@ export function run_trial(
     const resolvedRewardWin = resolvedEffortCompleted && offer.reward_draw_u < offer.offer_probability;
     const rewardAmount = resolvedRewardWin ? resolvedChosenReward : 0;
     const accuracy = resolvedEffortCompleted;
+    const forced = snapshot.units.offer_choice?.choice_forced === true;
+    const deadline = chosenDeadline(snapshot);
+    const times = snapshot.units.effort_execution?.response_times as number[];
+    helpers.setTrialState("fallback_choice", offer.fallback_choice);
+    helpers.setTrialState("reward_draw_u", offer.reward_draw_u);
+    helpers.setTrialState("voluntary_key", forced ? null : choiceKey);
+    helpers.setTrialState("effort_deadline_s", deadline);
+    helpers.setTrialState("effort_first_rt", pressCount ? times[0] : null);
+    helpers.setTrialState("effort_close_time", resolvedEffortCompleted ? times[requiredPresses-1] : deadline);
     helpers.setTrialState("condition_label", offer.condition_id);
     helpers.setTrialState("offer_probability", offer.offer_probability);
     helpers.setTrialState("offer_hard_reward", offer.hard_reward);

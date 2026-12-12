@@ -155,35 +155,17 @@ function toPercent(value: number): string {
   return `${(value * 100).toFixed(1)}%`;
 }
 
-export function summarizeBlock(rows: ReducedTrialRow[], blockId: string): {
-  hard_rate: number;
-  completion_rate: number;
-  total_reward: string;
-} {
-  const blockRows = rows.filter((row) => row.block_id === blockId);
-  const n = Math.max(1, blockRows.length);
-  const hardRate = blockRows.filter((row) => row.choice_option === "hard").length / n;
-  const completionRate = blockRows.filter((row) => row.effort_completed === true).length / n;
-  const totalReward = blockRows.reduce((sum, row) => sum + Number(row.reward_amount ?? 0), 0);
-  return {
-    hard_rate: hardRate,
-    completion_rate: completionRate,
-    total_reward: toMoney(totalReward)
-  };
+export function summarizeBlock(rows: ReducedTrialRow[], blockId: string) {
+  return summarizeOverall(rows.filter(row => row.block_id === blockId));
 }
 
-export function summarizeOverall(rows: ReducedTrialRow[]): {
-  total_reward: string;
-  hard_rate: string;
-  completion_rate: string;
-} {
-  const n = Math.max(1, rows.length);
-  const hardRate = rows.filter((row) => row.choice_option === "hard").length / n;
-  const completionRate = rows.filter((row) => row.effort_completed === true).length / n;
-  const totalReward = rows.reduce((sum, row) => sum + Number(row.reward_amount ?? 0), 0);
+export function summarizeOverall(rows: ReducedTrialRow[]) {
+  const chosen = rows.filter(row => row.choice_forced === false);
+  const hard = chosen.filter(row => row.choice_option === "hard").length;
+  const completed = rows.filter(row => row.effort_completed === true).length;
   return {
-    total_reward: toMoney(totalReward),
-    hard_rate: toPercent(hardRate),
-    completion_rate: toPercent(completionRate)
+    total_reward: toMoney(rows.reduce((sum, row) => sum + Number(row.reward_amount ?? 0), 0)),
+    hard_rate: chosen.length ? toPercent(hard / chosen.length) : "—",
+    completion_rate: rows.length ? toPercent(completed / rows.length) : "—"
   };
 }
